@@ -8,7 +8,6 @@
 #include <ctype.h>
 #include <getopt.h>
 
-
 #define LONG_OPT_CNT 10
 
 int rc = 0;

@@ -94,6 +94,8 @@ r_nato_fgets(FILE * in){
         tl_sntolower(&nato_lower, nato[j], strlen(nato[j]));
         if (strcmp(nato_lower,item_lower) == 0){
           fprintf(stdout,"%c",nato[j][0]);
+          free(nato_lower);
+          break;
         }
         free(nato_lower);
       }
