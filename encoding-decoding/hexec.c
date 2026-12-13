@@ -50,10 +50,11 @@ main(int argc, char **argv){
   char buf[3] = {0};
   while((ch = get_by_char()) != EOF ){
     if(encode){
-    fprintf(stdout, "%02x", ch);
+    fprintf(stdout, "%02x ", ch);
     if((++bytes_written % 16) == 0)
       fprintf(stdout, "\n");
     }else if (decode){
+      if(isspace(ch)) continue;
       buf[i] = ch;
       i++;
       if(i == 2){

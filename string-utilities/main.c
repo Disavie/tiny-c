@@ -6,7 +6,6 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
-#include "mutil.h"
 
 char * slice(const char *s, size_t i1, size_t i2);
 char * inserts(const char *s, const char *ins, size_t i);
