@@ -23,9 +23,9 @@
 
 static int passwd_len = PASSWD_LEN;
 static const char *vocabulary[] = {
-  "orange", "grape", "apple", "banana",
-  "coffee", "tea", "juice", "beverage", 
-  "happy", "grumpy", "bashful", "sleepy"
+  "cat", "dog", "apple", "banana",
+  "long", "tea", "juice", "poop", 
+  "fat", "grumpy", "stinky", "short"
 };
 static int vocab_sz = 12;
 typedef enum{
@@ -78,32 +78,40 @@ change_rand(char *c){
 }
 
 void
+change_rand_nonalnum(char *c){
+  char t = 0;
+  while( !isdigit(t) && !issymbol(t) )
+    t = (rand() % ( 0x7E - 0x20 )) + 0x20;
+  *c = t;
+}
+void
 change_rand_valid(char *c){
   char t = 0;
-  while( !isdigit(t) && !issymbol(t) && !isalpha(t))
+  while( !isdigit(t) && !issymbol(t) && !isalnum(t))
     t = (rand() % ( 0x7E - 0x20 )) + 0x20;
   *c = t;
 }
 
 void
 init_gen_passwd(char *s, size_t n){
+  int word_or_rand = 0;
   size_t i = 0;
   while(strlen(s) < n){
     const char *choice = vocabulary[rand() % vocab_sz];
-    if(strlen(choice) + i < n){
+    if(strlen(choice) + i < n && word_or_rand == 0){
       strcpy(s + i, choice);
       i+=strlen(choice);
+      word_or_rand = 1;
     }else{
-      while(strlen(s) < n)
-        change_rand_valid(s+(i++));
-
+      change_rand_nonalnum(s+(i++));
+      word_or_rand = 0;
     }
   }
 }
 void
 gen_passwd(char *s, size_t n){
   for(size_t i = 0; i < n; i++){
-    change_rand_valid(s+i);
+    change_rand_nonalnum(s+i);
   }
 }
 
@@ -121,7 +129,7 @@ change_loweralpha_to_symbol(char *s, size_t n){
   for(size_t i = 0; i < n; i++){
     if(isalpha(s[i]) && islower(s[i])){
       while(!issymbol(s[i]))
-          change_rand_valid(s+i);
+          change_rand_nonalnum(s+i);
       return;
     }
   }
@@ -131,7 +139,7 @@ change_loweralpha_to_num(char *s, size_t n){
   for(size_t i = 0; i < n; i++){
     if(isalpha(s[i]) && islower(s[i])){
       while(!isdigit(s[i]))
-          change_rand_valid(s+i);
+          change_rand_nonalnum(s+i);
       return;
     }
   }
@@ -148,16 +156,18 @@ change_symbol_to_loweralpha(char *s, size_t n){
 
 void
 uppercase_one(char *s, size_t n){
-  for(size_t i = 0; i < n; i++){
-    if(isalpha(s[i]) && islower(s[i])){
-      s[i] = toupper(s[i]);
+  while(1){
+    int j = rand() % n;
+    if(isalpha(s[j]) && islower(s[j])){
+      s[j] = toupper(s[j]);
       return;
     }
   }
 }
 void
 lowercase_one(char *s, size_t n){
-  for(size_t i = 0; i < n; i++){
+  while(1){
+    int i = rand() % n;
     if(isalpha(s[i]) && isupper(s[i])){
       s[i] = tolower(s[i]);
       return;
@@ -249,28 +259,30 @@ loop:
   };
     fprintf(stdout, "generated password: %s\t", passwd);
 
-    if(!(lowers = count_if(passwd, passwd_len, islower)  >= NUM_LOWER  )){
+    if(!((counts[0] = count_if(passwd, passwd_len, islower))  >= NUM_LOWER  )){
       problems|= P_LOWER;
     }
-    if(!(uppers = count_if(passwd, passwd_len, isupper)  >= NUM_UPPER  )){
+    if(!((counts[1] = count_if(passwd, passwd_len, isupper))  >= NUM_UPPER  )){
       problems|= P_UPPER;
     }
-    if(!(symbols = count_if(passwd, passwd_len, isdigit) >= NUM_NUM    )){
+    if(!((counts[2] = count_if(passwd, passwd_len, isdigit)) >= NUM_NUM    )){
       problems|= P_NUM;
     }
-    if(!(digits = count_if(passwd, passwd_len, issymbol) >= NUM_SYMBOLS)){
+    if(!((counts[3] = count_if(passwd, passwd_len, issymbol)) >= NUM_SYMBOLS)){
       problems|= P_SYMBOL;
     }
   if(problems){
     fprintf(stdout, "failed\t");
     print_bits(problems, 4);
+    for(int i = 0 ; i < 4; i ++){
+      printf("\t%d", counts[i]);
+    }
     //Fix one problem at a time then check agian
     if(problems & P_LOWER){
       fprintf(stdout, "plower");
       fix_plower(passwd, passwd_len, problems, counts);
     }
     else if(problems & P_UPPER){
-      fprintf(stdout, "pupper %d", problems & ~P_UPPER);
       fix_pupper(passwd, passwd_len, problems, counts);
     }
     else if(problems & P_NUM){
