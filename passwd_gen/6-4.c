@@ -1,0 +1,268 @@
+//This is the worst program I have ever written holy shit
+#include <ctype.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+#include <unistd.h>
+#define PASSWD_LEN 20
+#define NUM_UPPER   1
+#define NUM_LOWER   6
+#define NUM_SYMBOLS 2
+#define NUM_NUM     1
+#define P_NONE   UINT32_C(0)
+#define P_UPPER  UINT32_C(1) << 0
+#define P_LOWER  UINT32_C(1) << 1
+#define P_SYMBOL UINT32_C(1) << 2
+#define P_NUM    UINT32_C(1) << 3
+#define early_exit do{\
+  fprintf(stderr, "not sure what to do yet\n");\
+  exit(1);\
+}while(0);
+
+static int passwd_len = PASSWD_LEN;
+static const char *vocabulary[] = {
+  "orange", "grape", "apple", "banana",
+  "coffee", "tea", "juice", "beverage", 
+  "happy", "grumpy", "bashful", "sleepy"
+};
+typedef enum{
+    LOWERS,
+    UPPERS,
+    SYMBOLS,
+    DIGITS
+}counts_index;
+
+static void 
+print_bits(int n, const int num){
+
+  char out[num + 1];
+  out[num] = 0;
+  int i = num - 1;
+  while(i >= 0){
+    out[i] = (n & 1ULL) == 1 ? '1': '0';
+    n >>= 1;
+    i--;
+  }
+  fprintf(stdout, "%-*.*s", num, num,out);
+}
+
+
+int
+count_if(const char *s, size_t len, int (*cmp)(int val)){
+  int count = 0;
+  for(size_t i = 0; i < len; i++){
+    count = cmp(s[i]) == 0 ? count : count + 1;
+  }
+  return count;
+}
+
+static int
+issymbol(int c){
+  static char valid_symbols[] = {
+    '-', '_',
+    '!', '@','#', '$', '%', '^', '&', '*',
+  };
+  static int vsl = sizeof(valid_symbols) / sizeof(valid_symbols[0]);
+  for(int i = 0 ; i < vsl ; i++){
+    if(c == valid_symbols[i])
+      return 1;
+  }
+  return 0;
+}
+
+void
+change_rand(char *c){
+  *c = (rand() % ( 0x7E - 0x20 )) + 0x20;
+}
+
+void
+gen_passwd(char *s, size_t n){
+  for(size_t i = 0; i < n; i++){
+    change_rand(s+i);
+  }
+}
+
+void
+change_num_to_loweralpha(char *s, size_t n){
+  for(size_t i = 0; i < n; i++){
+    if(isdigit(s[i])){
+      s[i] = rand() % ('z' - 'a') + 'a';
+      return;
+    }
+  }
+}
+void
+change_loweralpha_to_symbol(char *s, size_t n){
+  for(size_t i = 0; i < n; i++){
+    if(isalpha(s[i]) && islower(s[i])){
+      while(!issymbol(s[i]))
+          change_rand(s+i);
+      return;
+    }
+  }
+}
+void
+change_loweralpha_to_num(char *s, size_t n){
+  for(size_t i = 0; i < n; i++){
+    if(isalpha(s[i]) && islower(s[i])){
+      while(!isdigit(s[i]))
+          change_rand(s+i);
+      return;
+    }
+  }
+}
+void
+change_symbol_to_loweralpha(char *s, size_t n){
+  for(size_t i = 0; i < n; i++){
+    if(issymbol(s[i])){
+      s[i] = rand() % ('z' - 'a') + 'a';
+      return;
+    }
+  }
+}
+
+void
+uppercase_one(char *s, size_t n){
+  for(size_t i = 0; i < n; i++){
+    if(isalpha(s[i]) && islower(s[i])){
+      s[i] = toupper(s[i]);
+      return;
+    }
+  }
+}
+void
+lowercase_one(char *s, size_t n){
+  for(size_t i = 0; i < n; i++){
+    if(isalpha(s[i]) && isupper(s[i])){
+      s[i] = tolower(s[i]);
+      return;
+    }
+  }
+}
+void
+fix_plower(char *s, size_t n, uint32_t problems, int *counts){
+    if((problems & P_UPPER) == 0 && counts[UPPERS] > NUM_UPPER)
+      lowercase_one(s, n);
+    else if((problems & P_NUM) == 0 && counts[DIGITS] > NUM_NUM)
+      change_num_to_loweralpha(s,n);
+    else if((problems & P_SYMBOL) == 0 && counts[SYMBOLS] > NUM_SYMBOLS)
+      change_num_to_loweralpha(s,n);
+    else
+      change_rand(s + rand() %n);
+
+}
+void
+fix_pupper(char *s, size_t n, uint32_t problems, int  *counts){
+    if((problems & P_LOWER) == 0 && counts[LOWERS] > NUM_LOWER)
+      uppercase_one(s, n);
+    else if((problems & P_NUM) == 0 && counts[DIGITS] > NUM_NUM)
+      change_num_to_loweralpha(s,n);
+    else if((problems & P_SYMBOL) == 0 && counts[SYMBOLS] > NUM_SYMBOLS)
+      change_num_to_loweralpha(s,n);
+    else
+      change_rand(s + rand() %n);
+}
+void
+fix_psymbol(char *s, size_t n, uint32_t problems, int *counts){
+    if((problems & P_LOWER) == 0 && counts[LOWERS] > NUM_LOWER)
+      change_loweralpha_to_symbol(s, n);
+    else if((problems & P_NUM) == 0 && counts[DIGITS] > NUM_NUM)
+      change_num_to_loweralpha(s,n);
+    if((problems & P_UPPER) == 0 && counts[UPPERS] > NUM_UPPER)
+      change_num_to_loweralpha(s,n);
+    else
+      change_rand(s + rand() %n);
+}
+void
+fix_pnum(char *s, size_t n, uint32_t problems, int *counts){
+    if((problems & P_LOWER) == 0 && counts[LOWERS] > NUM_LOWER)
+      change_loweralpha_to_num(s, n);
+    else if((problems & P_SYMBOL) == 0 && counts[SYMBOLS] > NUM_SYMBOLS)
+      change_symbol_to_loweralpha(s,n);
+    if((problems & P_UPPER) == 0 && counts[UPPERS] > NUM_UPPER)
+      lowercase_one(s,n);
+    else
+      change_rand(s + rand() %n);
+}
+
+
+int
+main(int argc, char **argv){
+  srand(time(NULL));
+
+  const char *opts = "l:";
+  int opt;
+  while( (opt = getopt(argc, argv, opts)) != -1){
+    if(opt == 'l'){
+      passwd_len = atoi(optarg);
+    }
+  }
+  char *passwd = calloc(passwd_len, sizeof(char));
+  gen_passwd(passwd, passwd_len);
+  if(passwd_len < NUM_LOWER + NUM_UPPER + NUM_NUM + NUM_SYMBOLS){
+    fprintf(stderr, "password length too short");
+    goto end;
+  }
+  
+  goto loop;
+end:
+  free(passwd);
+  return EXIT_SUCCESS;
+  
+loop:
+  {
+  uint32_t problems = 0;
+  int lowers  = 0;
+  int uppers  = 0;
+  int symbols = 0;
+  int digits  = 0;
+  int counts[] ={
+    lowers,
+    uppers,
+    symbols,
+    digits
+  };
+    fprintf(stdout, "generated password: %s\t", passwd);
+
+    if(!(lowers = count_if(passwd, passwd_len, islower)  >= NUM_LOWER  )){
+      problems|= P_LOWER;
+    }
+    if(!(uppers = count_if(passwd, passwd_len, isupper)  >= NUM_UPPER  )){
+      problems|= P_UPPER;
+    }
+    if(!(symbols = count_if(passwd, passwd_len, isdigit) >= NUM_NUM    )){
+      problems|= P_NUM;
+    }
+    if(!(digits = count_if(passwd, passwd_len, issymbol) >= NUM_SYMBOLS)){
+      problems|= P_SYMBOL;
+    }
+  if(problems){
+    fprintf(stdout, "failed\t");
+    print_bits(problems, 4);
+    //Fix one problem at a time then check agian
+    if(problems & P_LOWER){
+      fprintf(stdout, "plower");
+      fix_plower(passwd, passwd_len, problems, counts);
+    }
+    else if(problems & P_UPPER){
+      fprintf(stdout, "pupper %d", problems & ~P_UPPER);
+      fix_pupper(passwd, passwd_len, problems, counts);
+    }
+    else if(problems & P_NUM){
+      fprintf(stdout, "pnum");
+      fix_pnum(passwd, passwd_len, problems, counts);
+    }
+    else if(problems & P_SYMBOL){
+      fprintf(stdout, "psymbol");
+      fix_psymbol(passwd, passwd_len, problems, counts);
+    }
+    //sleep(1);
+    printf("\n");
+    goto loop;
+  }
+
+  fprintf(stdout, "Successfully generated password: %s\n", passwd);
+  goto end;
+  }
+}
