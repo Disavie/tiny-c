@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 #include <unistd.h>
 #define PASSWD_LEN 20
@@ -26,6 +27,7 @@ static const char *vocabulary[] = {
   "coffee", "tea", "juice", "beverage", 
   "happy", "grumpy", "bashful", "sleepy"
 };
+static int vocab_sz = 12;
 typedef enum{
     LOWERS,
     UPPERS,
@@ -70,16 +72,38 @@ issymbol(int c){
   }
   return 0;
 }
-
 void
 change_rand(char *c){
   *c = (rand() % ( 0x7E - 0x20 )) + 0x20;
 }
 
 void
+change_rand_valid(char *c){
+  char t = 0;
+  while( !isdigit(t) && !issymbol(t) && !isalpha(t))
+    t = (rand() % ( 0x7E - 0x20 )) + 0x20;
+  *c = t;
+}
+
+void
+init_gen_passwd(char *s, size_t n){
+  size_t i = 0;
+  while(strlen(s) < n){
+    const char *choice = vocabulary[rand() % vocab_sz];
+    if(strlen(choice) + i < n){
+      strcpy(s + i, choice);
+      i+=strlen(choice);
+    }else{
+      while(strlen(s) < n)
+        change_rand_valid(s+(i++));
+
+    }
+  }
+}
+void
 gen_passwd(char *s, size_t n){
   for(size_t i = 0; i < n; i++){
-    change_rand(s+i);
+    change_rand_valid(s+i);
   }
 }
 
@@ -97,7 +121,7 @@ change_loweralpha_to_symbol(char *s, size_t n){
   for(size_t i = 0; i < n; i++){
     if(isalpha(s[i]) && islower(s[i])){
       while(!issymbol(s[i]))
-          change_rand(s+i);
+          change_rand_valid(s+i);
       return;
     }
   }
@@ -107,7 +131,7 @@ change_loweralpha_to_num(char *s, size_t n){
   for(size_t i = 0; i < n; i++){
     if(isalpha(s[i]) && islower(s[i])){
       while(!isdigit(s[i]))
-          change_rand(s+i);
+          change_rand_valid(s+i);
       return;
     }
   }
@@ -149,7 +173,7 @@ fix_plower(char *s, size_t n, uint32_t problems, int *counts){
     else if((problems & P_SYMBOL) == 0 && counts[SYMBOLS] > NUM_SYMBOLS)
       change_num_to_loweralpha(s,n);
     else
-      change_rand(s + rand() %n);
+      change_rand_valid(s + rand() %n);
 
 }
 void
@@ -161,7 +185,7 @@ fix_pupper(char *s, size_t n, uint32_t problems, int  *counts){
     else if((problems & P_SYMBOL) == 0 && counts[SYMBOLS] > NUM_SYMBOLS)
       change_num_to_loweralpha(s,n);
     else
-      change_rand(s + rand() %n);
+      change_rand_valid(s + rand() %n);
 }
 void
 fix_psymbol(char *s, size_t n, uint32_t problems, int *counts){
@@ -172,7 +196,7 @@ fix_psymbol(char *s, size_t n, uint32_t problems, int *counts){
     if((problems & P_UPPER) == 0 && counts[UPPERS] > NUM_UPPER)
       change_num_to_loweralpha(s,n);
     else
-      change_rand(s + rand() %n);
+      change_rand_valid(s + rand() %n);
 }
 void
 fix_pnum(char *s, size_t n, uint32_t problems, int *counts){
@@ -183,7 +207,7 @@ fix_pnum(char *s, size_t n, uint32_t problems, int *counts){
     if((problems & P_UPPER) == 0 && counts[UPPERS] > NUM_UPPER)
       lowercase_one(s,n);
     else
-      change_rand(s + rand() %n);
+      change_rand_valid(s + rand() %n);
 }
 
 
@@ -199,7 +223,7 @@ main(int argc, char **argv){
     }
   }
   char *passwd = calloc(passwd_len, sizeof(char));
-  gen_passwd(passwd, passwd_len);
+  init_gen_passwd(passwd, passwd_len);
   if(passwd_len < NUM_LOWER + NUM_UPPER + NUM_NUM + NUM_SYMBOLS){
     fprintf(stderr, "password length too short");
     goto end;
