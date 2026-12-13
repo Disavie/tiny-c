@@ -1,3 +1,4 @@
+#include <assert.h>
 #include <ctype.h>
 #include <stdarg.h>
 #include <stdint.h>
@@ -5,7 +6,11 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
+#include "mutil.h"
 
+char * slice(const char *s, size_t i1, size_t i2);
+char * inserts(const char *s, const char *ins, size_t i);
+int count_words(char *line);
 
 static void 
 print_bits(int n, int num){
@@ -78,7 +83,7 @@ cap_first_letter(char *buffer){
     prev = *buffer;
     buffer++;
   }
-  return start;
+  return buffer = start;
 }
 
 
@@ -122,11 +127,69 @@ main(int argc, char **argv){
   print_bitsf('a', 8, "\n");
   print_bitsf(UINT32_C(1) << 5, 8, "\n");
   char line[] = "this is a no caps sentence. this is anothersentence with!Some problems,happening.";
-  char *l2 = cap_first_letter(line);
-  printf("%s\n", l2);
-  
-  
+  printf("%s\n", cap_first_letter(line));
+  printf("%ld\n", sizeof(char *));
+
+
+  char *s = slice(line, 0, 8);
+  printf("%s\n", s);
+  free(s);
+
+  char *insertstr = inserts(line, str2, 28);
+  assert(strlen(insertstr) == strlen(line) + strlen(str2));
+  printf("%s strlen %ld\n", insertstr, strlen(insertstr));
+  free(insertstr);
+
+
+  char str3[] = "Well, this is another mess!";
+  char str4[] = "fine";
+  char *str5 = inserts(str3, str4, 22);
+  printf("%s\n", str5);
+  free(str5);
+
+  s = "This is a sample string";
+  printf("%s contains %d words\n", s, count_words(s));
+  s = "This isn't a sample string";
+  printf("%s contains %d words\n", s, count_words(s));
+  printf("Hello\tHi\tHowdy\n");
+
   return EXIT_SUCCESS;
 }
 
 
+char *
+slice(const char *s, size_t i1, size_t i2){
+  if(i2 <= i1) return NULL;
+
+  size_t dist = i2-i1;
+  char *new = calloc(dist+1, sizeof(char));
+  strncpy(new, s+i1, dist);
+  //new[dist] = 0;
+  return new;
+}
+
+
+char *
+inserts(const char *s, const char *ins, size_t i){
+  char *new = calloc(strlen(s) + strlen(ins) + 1, sizeof(char));
+  strncpy(new, s, i);
+  strncpy(new+i, ins, strlen(ins));
+  strcpy(new+i+strlen(ins), s+i);
+  return new;
+}
+
+int
+count_words(char *line){
+  char *start = line;
+  char prev = -1;
+  int c = 0;
+  while(*line){
+    if(isalpha(*line) && prev != '\'' && !isalpha(prev)){
+      c++;
+    }
+    prev = *line;
+    line++;
+  }
+  line = start;
+  return c;
+}
