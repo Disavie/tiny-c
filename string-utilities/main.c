@@ -1,4 +1,6 @@
+#include <ctype.h>
 #include <stdarg.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -65,6 +67,20 @@ bits(int n, char *dest, size_t num){
   return num - i;
 }
 
+char *
+cap_first_letter(char *buffer){
+  char *start = buffer;
+  char prev = -1;
+  while(*buffer){
+    if(isalpha(*buffer) && !isalpha(prev)){
+      *buffer = *buffer & ~(UINT32_C(1) << 5);
+    }
+    prev = *buffer;
+    buffer++;
+  }
+  return start;
+}
+
 
 int
 main(int argc, char **argv){
@@ -99,7 +115,15 @@ main(int argc, char **argv){
 
   char bitstr[17] = {0};
   int written = bits(0xAB, bitstr, 16);
-  printf("%.*s\n",  written, bitstr + (sizeof(bitstr) - written));
+  printf("%.*s\n\n",  written, bitstr + (sizeof(bitstr) - written));
+
+
+  print_bitsf('A', 8, "\n");
+  print_bitsf('a', 8, "\n");
+  print_bitsf(UINT32_C(1) << 5, 8, "\n");
+  char line[] = "this is a no caps sentence. this is anothersentence with!Some problems,happening.";
+  char *l2 = cap_first_letter(line);
+  printf("%s\n", l2);
   
   
   return EXIT_SUCCESS;
