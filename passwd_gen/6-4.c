@@ -247,29 +247,24 @@ end:
 loop:
   {
   uint32_t problems = 0;
-  int lowers  = 0;
-  int uppers  = 0;
-  int symbols = 0;
-  int digits  = 0;
-  int counts[] ={
-    lowers,
-    uppers,
-    symbols,
-    digits
-  };
+  int counts[4] ={0};
     fprintf(stdout, "generated password: %s\t", passwd);
+    counts[0] = count_if(passwd, passwd_len, islower);
+    counts[1] = count_if(passwd, passwd_len, isupper);
+    counts[2] = count_if(passwd, passwd_len, issymbol);
+    counts[3] = count_if(passwd, passwd_len, isdigit);
 
-    if(!((counts[0] = count_if(passwd, passwd_len, islower))  >= NUM_LOWER  )){
+    if(!(counts[0] >= NUM_LOWER  )){
       problems|= P_LOWER;
     }
-    if(!((counts[1] = count_if(passwd, passwd_len, isupper))  >= NUM_UPPER  )){
+    if(!(counts[1]  >= NUM_UPPER  )){
       problems|= P_UPPER;
     }
-    if(!((counts[2] = count_if(passwd, passwd_len, isdigit)) >= NUM_NUM    )){
-      problems|= P_NUM;
-    }
-    if(!((counts[3] = count_if(passwd, passwd_len, issymbol)) >= NUM_SYMBOLS)){
+    if(!(counts[2] >= NUM_SYMBOLS)){
       problems|= P_SYMBOL;
+    }
+    if(!(counts[3]  >= NUM_NUM    )){
+      problems|= P_NUM;
     }
   if(problems){
     fprintf(stdout, "failed\t");
@@ -283,6 +278,7 @@ loop:
       fix_plower(passwd, passwd_len, problems, counts);
     }
     else if(problems & P_UPPER){
+      fprintf(stdout, "pupper");
       fix_pupper(passwd, passwd_len, problems, counts);
     }
     else if(problems & P_NUM){
